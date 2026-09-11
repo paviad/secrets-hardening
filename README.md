@@ -36,6 +36,19 @@ git clone https://github.com/paviad/secrets-hardening
 copy the folder skills/secrets-hardening into ~/.claude/skills/
 ```
 
+## Use
+
+Open the repo you want hardened and ask Claude in plain English — the skill triggers on the
+task, not on a command:
+
+- `Harden the secrets in this repo` — set the store up from scratch, or port it here.
+- `Audit this repo for plaintext secrets` — find literals, `.env` files, missing tombstones.
+- `Add a credential for <service>` — wires the key path, runbook entry and accessor; you
+  supply the value yourself with `secret-edit`.
+
+Claude never reads a value and never invokes a store reader — every decrypt needs you at the
+desktop to approve a Windows consent dialog.
+
 ## Layout
 
 ```
