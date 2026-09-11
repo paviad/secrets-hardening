@@ -1,2 +1,6 @@
 .DS_Store
 Thumbs.db
+bin/
+secrets/
+/setvars.ps1
+/.vscode/settings.json
