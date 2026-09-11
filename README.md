@@ -1,0 +1,56 @@
+# secrets-hardening
+
+A [Claude Code](https://code.claude.com) skill for keeping deployment credentials out of
+source, transcripts and unattended reach on a Windows development machine.
+
+The pattern: one YAML of secrets, bulk-encrypted with AES-256-GCM; the AES key wrapped by a
+non-exportable RSA key in the Windows CNG key store, created with a `ProtectKey` UI policy so
+**every decrypt raises a Windows consent dialog**. Nothing running without a person at the
+desktop can read a value — an agent, a scheduled task or a stray script gets a blocked prompt
+and a failure. The scripts that are allowed to read the store are made admin-write-only so
+they cannot be tampered with before a legitimate approval.
+
+The skill gives Claude:
+
+- standing conduct rules (never read a value, never invoke a store reader, never commit a
+  literal, keep ignore tombstones, blank is missing, nothing on a command line);
+- checklists for adding a credential, writing a script that needs one, setting up or porting
+  the store, and auditing a repo for plaintext secrets;
+- a self-contained reference with the crypto envelope, condensed PowerShell templates for
+  the four scripts (`secret-init`, `secret-get`, `secret-edit`, `harden-secret-scripts`),
+  the NTFS ACL hardening, and fifteen gotchas met in practice.
+
+## Install
+
+As a plugin (recommended):
+
+```
+/plugin marketplace add paviad/secrets-hardening
+/plugin install secrets-hardening@secrets-hardening
+```
+
+Or copy the skill folder by hand:
+
+```
+git clone https://github.com/paviad/secrets-hardening
+copy the folder skills/secrets-hardening into ~/.claude/skills/
+```
+
+## Layout
+
+```
+.claude-plugin/plugin.json          plugin manifest
+.claude-plugin/marketplace.json     lets `/plugin marketplace add` point at this repo
+skills/secrets-hardening/SKILL.md   the skill: rules and checklists
+skills/secrets-hardening/references/recipe.md   mechanism, script templates, gotchas
+```
+
+## Requirements of the pattern itself
+
+Windows, PowerShell 7, a TPM or the software key storage provider, and an off-machine backup
+of every value — the key is non-exportable, so a rebuilt machine cannot recover the
+ciphertext. Read `recipe.md` §6 before adopting it.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
