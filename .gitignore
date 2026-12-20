@@ -4,3 +4,4 @@ bin/
 secrets/
 /setvars.ps1
 /.vscode/settings.json
+/tmp/
