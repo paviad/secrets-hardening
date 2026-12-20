@@ -1,14 +1,15 @@
 # secrets-hardening
 
 A [Claude Code](https://code.claude.com) skill for keeping deployment credentials out of
-source, transcripts and unattended reach on a Windows development machine.
+source, transcripts and unattended reach on a Windows or macOS development machine.
 
 The pattern: one YAML of secrets, bulk-encrypted with AES-256-GCM; the AES key wrapped by a
-non-exportable RSA key in the Windows CNG key store, created with a `ProtectKey` UI policy so
-**every decrypt raises a Windows consent dialog**. Nothing running without a person at the
-desktop can read a value — an agent, a scheduled task or a stray script gets a blocked prompt
-and a failure. The scripts that are allowed to read the store are made admin-write-only so
-they cannot be tampered with before a legitimate approval.
+non-exportable key that demands a person at the screen on **every decrypt**: on Windows an
+RSA key in the CNG key store with a `ProtectKey` UI policy (a consent dialog); on macOS a
+Secure Enclave key with `.userPresence` (Touch ID or the login password). Nothing running
+without a person at the desktop can read a value — an agent, a scheduled task or a stray
+script gets a blocked prompt and a failure. The readers allowed to open the store are made
+admin/root-write-only so they cannot be tampered with before a legitimate approval.
 
 The skill gives Claude:
 
@@ -16,9 +17,14 @@ The skill gives Claude:
   literal, keep ignore tombstones, blank is missing, nothing on a command line);
 - checklists for adding a credential, writing a script that needs one, setting up or porting
   the store, and auditing a repo for plaintext secrets;
-- a self-contained reference with the crypto envelope, condensed PowerShell templates for
-  the four scripts (`secret-init`, `secret-get`, `secret-edit`, `harden-secret-scripts`),
-  the NTFS ACL hardening, and sixteen gotchas met in practice.
+- a Windows reference: the crypto envelope, condensed PowerShell templates for the four
+  scripts (`secret-init`, `secret-get`, `secret-edit`, `harden-secret-scripts`), the NTFS ACL
+  hardening, and sixteen gotchas met in practice;
+- a macOS reference with a one-file Swift helper (`secret init|get|run|edit|…`) and a `sudo`
+  hardening script, plus a test record — the Secure Enclave path itself is **not yet tested
+  on real hardware**;
+- guidance for machines with nobody at the screen (scheduled jobs, CI, home servers):
+  per-job, scoped, limited credentials instead of the gated store.
 
 ## Install
 
@@ -44,10 +50,10 @@ task, not on a command:
 - `Harden the secrets in this repo` — set the store up from scratch, or port it here.
 - `Audit this repo for plaintext secrets` — find literals, `.env` files, missing tombstones.
 - `Add a credential for <service>` — wires the key path, runbook entry and accessor; you
-  supply the value yourself with `secret-edit`.
+  supply the value yourself with `secret-edit` (macOS: `secret edit`).
 
 Claude never reads a value and never invokes a store reader — every decrypt needs you at the
-desktop to approve a Windows consent dialog.
+desktop to approve a consent dialog (Windows) or a Touch ID / password prompt (macOS).
 
 ## Layout
 
@@ -55,14 +61,20 @@ desktop to approve a Windows consent dialog.
 .claude-plugin/plugin.json          plugin manifest
 .claude-plugin/marketplace.json     lets `/plugin marketplace add` point at this repo
 skills/secrets-hardening/SKILL.md   the skill: rules and checklists
-skills/secrets-hardening/references/recipe.md   mechanism, script templates, gotchas
+skills/secrets-hardening/references/recipe-windows.md   Windows: mechanism, script templates, gotchas
+skills/secrets-hardening/references/recipe-macos.md     macOS: mechanism, helper, gotchas, test record
+skills/secrets-hardening/references/unattended.md       machines with nobody at the screen
+skills/secrets-hardening/assets/macos/secret.swift      the macOS helper (one file)
+skills/secrets-hardening/assets/macos/harden-secret-scripts.sh   root-owned install of the readers
 ```
 
 ## Requirements of the pattern itself
 
-Windows, PowerShell 7, a TPM or the software key storage provider, and an off-machine backup
-of every value — the key is non-exportable, so a rebuilt machine cannot recover the
-ciphertext. Read `recipe.md` §6 before adopting it.
+Windows: PowerShell 7 and a TPM or the software key storage provider. macOS: a real Mac with
+a Secure Enclave (T2 or Apple silicon; not a VM) and Xcode or the Command Line Tools to build
+the helper. Both: an off-machine backup of every value — the key is non-exportable, so a
+rebuilt machine cannot recover the ciphertext. Read the gotchas section of your platform's
+recipe before adopting it.
 
 ## License
 

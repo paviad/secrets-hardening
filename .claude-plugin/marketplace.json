@@ -1,6 +1,6 @@
 {
   "name": "secrets-hardening",
-  "description": "A consent-gated encrypted secret store pattern for Windows dev machines, packaged as a Claude Code skill.",
+  "description": "A consent-gated encrypted secret store pattern for Windows and macOS dev machines, packaged as a Claude Code skill.",
   "owner": {
     "name": "Aviad Pineles"
   },
@@ -8,7 +8,7 @@
     {
       "name": "secrets-hardening",
       "source": "./",
-      "description": "Consent-gated encrypted secret store pattern for Windows dev machines, with the agent rules that keep credentials out of source and transcripts."
+      "description": "Consent-gated encrypted secret store pattern for Windows and macOS dev machines, with the agent rules that keep credentials out of source and transcripts."
     }
   ]
 }
