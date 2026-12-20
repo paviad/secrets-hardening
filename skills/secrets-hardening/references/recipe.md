@@ -275,6 +275,17 @@ icacls $dir  /inheritance:r /grant "${ADMINS}:(OI)(CI)(F)" "${SYSTEM}:(OI)(CI)(F
   permission error. Cycle: `-Undo` → pull → re-apply. Do not extend the lock to the repo.
 - Not closed: `HKCU\Environment` PATH and `$PROFILE` are user-writable and outside the repo;
   the same `icacls` line closes the profile. Anything elevated can undo all of it.
+- **Known hole (tested 2026-12-20): a lock is only as strong as the weakest folder above it.**
+  The user keeps `FILE_DELETE_CHILD` on the repo root, and that right alone lets them rename
+  the locked `bin\` (`Rename-Item bin bin.old`, no elevation; NTFS does not consult the
+  child's ACL), create a fresh `bin\` with a shadow `secret-get.ps1`, and PATH resolves to the
+  shadow. Renaming the repo folder itself works the same way. `-Verify` as described above
+  keeps reporting the renamed original as `PROTECTED`. Fix: have the elevated hardening script
+  **copy** the readers to an admin-owned folder outside the repo whose every ancestor is
+  admin-write-only (e.g. `C:\Program Files\<Product>\bin`), put that folder first on PATH, and
+  make `-Verify` walk every ancestor up to the drive root and check the copies against the
+  repo by hash. The repo `bin\` then holds sources only. (This fix is not yet written into
+  the hardening script or tested.)
 
 ## 6. Gotchas
 
@@ -298,26 +309,30 @@ icacls $dir  /inheritance:r /grant "${ADMINS}:(OI)(CI)(F)" "${SYSTEM}:(OI)(CI)(F
 7. **The manual cycle's last step is `Remove-Item`** — forgetting it leaves the whole file in
    `%TEMP%`; that is why the edit wrapper exists. Zero-fill is not a secure erase on SSD or
    journalling storage; rotation is what retires a value.
-8. **Provider fallback is silent** — `-Verify` must tell the operator to confirm a dialog
+8. **The dialog cannot say who is asking.** Its text is fixed when the key is created, so the
+   agent running `secret-get` looks exactly like your own deploy. Rule 2 of the skill forbids
+   the agent from invoking a reader; nothing technical stops it. Approve only a dialog you
+   caused within the last few seconds.
+9. **Provider fallback is silent** — `-Verify` must tell the operator to confirm a dialog
    actually appeared; a provider that ignores the UI policy leaves a store that decrypts
    unattended.
-9. **Command lines are visible** (process list, shell history) — value on stdout only, notes
+10. **Command lines are visible** (process list, shell history) — value on stdout only, notes
    on stderr; hidden prompts on the receiving side; `--file`/`--password-stdin`, never
    `--value`/`-p`. A committed shell history file has leaked a registry password this way.
-10. **Compose `.env` interpolation** — an unquoted value containing `$name` is silently
+11. **Compose `.env` interpolation** — an unquoted value containing `$name` is silently
     truncated at `$name`, with only a warning for the undefined variable. Write the
     single-quoted form via a script and verify by hashing the value back out of the running
     container; never hand-edit those files.
-11. **A container can look healthy on a stale key.** The provider refuses, the log says
+12. **A container can look healthy on a stale key.** The provider refuses, the log says
     nothing unless the code logs the provider's answer. Compare a hash of the live value
     against the store's after every rotation, per host.
-12. **Helm does not restart pods when only a Secret changed** — `kubectl rollout restart`
+13. **Helm does not restart pods when only a Secret changed** — `kubectl rollout restart`
     after every rotation, and say so in the runbook.
-13. **Empty string counts as missing** — helm `required` refuses it, and `Require<Key>()`
+14. **Empty string counts as missing** — helm `required` refuses it, and `Require<Key>()`
     accessors must reject whitespace, because compose substitutes an unset variable as `""`.
-14. **Startup banners** — console apps that print their configuration at start put connection
+15. **Startup banners** — console apps that print their configuration at start put connection
     strings into container logs and log analytics. Print key names, never values.
-15. **`Set-Content -Encoding utf8`** writes a BOM under Windows PowerShell 5.1 and none under
+16. **`Set-Content -Encoding utf8`** writes a BOM under Windows PowerShell 5.1 and none under
     pwsh 7; `ConvertFrom-Json` on `Get-Content -Raw` copes with both, but this is one more
     reason for the pwsh 7 requirement.
 

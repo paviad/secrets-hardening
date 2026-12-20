@@ -18,7 +18,7 @@ The skill gives Claude:
   the store, and auditing a repo for plaintext secrets;
 - a self-contained reference with the crypto envelope, condensed PowerShell templates for
   the four scripts (`secret-init`, `secret-get`, `secret-edit`, `harden-secret-scripts`),
-  the NTFS ACL hardening, and fifteen gotchas met in practice.
+  the NTFS ACL hardening, and sixteen gotchas met in practice.
 
 ## Install
 
