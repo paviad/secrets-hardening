@@ -1,0 +1,3 @@
+# Scripts run on macOS/Linux: CRLF breaks bash ($'\r': command not found).
+*.sh    text eol=lf
+*.swift text eol=lf

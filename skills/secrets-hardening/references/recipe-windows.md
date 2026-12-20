@@ -1,6 +1,7 @@
-# The consent-gated secret store — mechanism, script templates, gotchas
+# The consent-gated secret store on Windows — mechanism, script templates, gotchas
 
-Self-contained. Names are conventions: `secret-init`, `secret-get`, `secret-edit`,
+Self-contained. The macOS counterpart is [recipe-macos.md](recipe-macos.md); unattended
+machines are in [unattended.md](unattended.md). Names are conventions: `secret-init`, `secret-get`, `secret-edit`,
 `harden-secret-scripts` in `bin\`; store at `%LOCALAPPDATA%\<Product>\secrets.enc`;
 tracked `secrets.yaml.example`; runbook `SECRET_ROTATION.md`.
 
@@ -284,8 +285,9 @@ icacls $dir  /inheritance:r /grant "${ADMINS}:(OI)(CI)(F)" "${SYSTEM}:(OI)(CI)(F
   **copy** the readers to an admin-owned folder outside the repo whose every ancestor is
   admin-write-only (e.g. `C:\Program Files\<Product>\bin`), put that folder first on PATH, and
   make `-Verify` walk every ancestor up to the drive root and check the copies against the
-  repo by hash. The repo `bin\` then holds sources only. (This fix is not yet written into
-  the hardening script or tested.)
+  repo by hash. The repo `bin\` then holds sources only. (The macOS recipe does exactly this —
+  `assets/macos/harden-secret-scripts.sh`; the Windows version of the fix is not yet written
+  or tested.)
 
 ## 6. Gotchas
 
